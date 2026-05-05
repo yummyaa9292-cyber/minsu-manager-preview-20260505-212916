@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>七房民宿管家</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">民宿管理系统</p>
+          <h1>七房民宿管家</h1>
+          <p class="subtitle">
+            7 间房实时房态、语音录入、当天和月度数据总览。
+          </p>
+        </div>
+        <div class="topbar-actions">
+          <button id="exportButton" class="ghost-button" type="button">导出数据</button>
+          <label class="ghost-button file-button" for="importInput">导入数据</label>
+          <input id="importInput" type="file" accept="application/json" hidden />
+          <button id="resetButton" class="ghost-button danger" type="button">恢复初始房态</button>
+        </div>
+      </header>
+
+      <section class="stats-grid" id="statsGrid"></section>
+
+      <main class="main-layout">
+        <section class="rooms-panel">
+          <div class="section-head">
+            <div>
+              <h2>实时房态</h2>
+              <p>点击房卡即可编辑。语音更新建议按“选房间后再说”的方式操作。</p>
+            </div>
+            <div class="section-meta" id="lastSavedAt">未保存</div>
+          </div>
+          <div class="room-grid" id="roomGrid"></div>
+        </section>
+
+        <aside class="editor-panel">
+          <div class="section-head">
+            <div>
+              <h2 id="editorTitle">请选择房间</h2>
+              <p id="editorSubtitle">支持手动录入，也支持点击语音按钮说一句话完成更新。</p>
+            </div>
+            <span class="status-badge" id="editorStatusBadge">空房</span>
+          </div>
+
+          <form id="roomForm" class="room-form">
+            <div class="status-switch" id="statusSwitch"></div>
+
+            <label>
+              客人姓名
+              <input id="guestName" name="guestName" type="text" placeholder="例如：王敏" />
+            </label>
+
+            <label>
+              入住时间
+              <input id="checkInAt" name="checkInAt" type="datetime-local" />
+            </label>
+
+            <label>
+              退房时间
+              <input id="checkOutAt" name="checkOutAt" type="datetime-local" />
+            </label>
+
+            <label>
+              预计停留时长（晚）
+              <input id="stayNights" name="stayNights" type="number" min="0" step="1" placeholder="自动计算，可手动覆盖" />
+            </label>
+
+            <label>
+              是否用餐
+              <select id="mealPlan" name="mealPlan">
+                <option value="待确认">待确认</option>
+                <option value="用餐">用餐</option>
+                <option value="不吃">不吃</option>
+              </select>
+            </label>
+
+            <label>
+              忌口 / 备注
+              <textarea id="dietaryNotes" name="dietaryNotes" rows="3" placeholder="例如：不吃香菜、海鲜过敏"></textarea>
+            </label>
+
+            <label>
+              语音转写 / 口述速记
+              <textarea id="voiceTranscript" name="voiceTranscript" rows="4" placeholder="建议说法：入住王敏，今天下午三点入住，后天中午十二点退房，住两晚，用餐，不吃香菜"></textarea>
+            </label>
+
+            <div class="voice-actions">
+              <button id="recordButton" class="primary-button" type="button">开始语音</button>
+              <button id="parseButton" class="ghost-button" type="button">解析到表单</button>
+              <button id="clearTranscriptButton" class="ghost-button" type="button">清空速记</button>
+            </div>
+
+            <div class="tips-card">
+              <p class="tips-title">推荐说法</p>
+              <p id="voiceHintText">
+                选中房间后，说：“入住王敏，今天下午三点入住，后天中午十二点退房，住两晚，用餐，不吃香菜。”
+              </p>
+            </div>
+
+            <div class="form-actions">
+              <button id="saveButton" class="primary-button" type="submit">保存房态</button>
+              <button id="vacateButton" class="ghost-button" type="button">一键退房</button>
+            </div>
+          </form>
+        </aside>
+      </main>
+
+      <section class="table-panel">
+        <div class="section-head">
+          <div>
+            <h2>当天数据大盘</h2>
+            <p>完整查看 7 个房间的入住、退房、停留时长、用餐和忌口。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>房间</th>
+                <th>房型</th>
+                <th>房态</th>
+                <th>客人</th>
+                <th>入住时间</th>
+                <th>退房时间</th>
+                <th>停留</th>
+                <th>用餐</th>
+                <th>忌口 / 备注</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="table-panel">
+        <div class="section-head">
+          <div>
+            <h2>月度大盘</h2>
+            <p>按月份查看入住单、房晚、入住率、用餐需求和忌口提醒。</p>
+          </div>
+          <div class="panel-toolbar">
+            <label class="month-picker">
+              统计月份
+              <input id="monthPicker" type="month" />
+            </label>
+            <div class="section-meta" id="monthMeta">累计 0 条入住记录</div>
+          </div>
+        </div>
+
+        <div class="monthly-stats-grid" id="monthlyStatsGrid"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>房间</th>
+                <th>房型</th>
+                <th>客人</th>
+                <th>入住时间</th>
+                <th>退房时间</th>
+                <th>本月房晚</th>
+                <th>总停留</th>
+                <th>用餐</th>
+                <th>忌口 / 备注</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyDashboardBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <template id="roomCardTemplate">
+      <button class="room-card" type="button">
+        <div class="room-card-head">
+          <div>
+            <p class="room-name"></p>
+            <p class="room-type"></p>
+          </div>
+          <span class="room-status-chip"></span>
+        </div>
+        <div class="room-card-body">
+          <p class="room-guest empty-value">暂无入住</p>
+          <dl class="room-meta">
+            <div>
+              <dt>入住</dt>
+              <dd class="room-checkin">-</dd>
+            </div>
+            <div>
+              <dt>退房</dt>
+              <dd class="room-checkout">-</dd>
+            </div>
+            <div>
+              <dt>用餐</dt>
+              <dd class="room-meal">待确认</dd>
+            </div>
+          </dl>
+          <p class="room-diet empty-value">无忌口备注</p>
+        </div>
+      </button>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
